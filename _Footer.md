@@ -1,1 +1,1 @@
-Processor Tycoon Mod Pack **v0.1.21** · `PTModdingAPI` **v1.1.0** · [GitHub Repository](https://github.com/Kilgorio/Processor-Tycoon-Mods) · [Latest Release](https://github.com/Kilgorio/Processor-Tycoon-Mods/releases/tag/v0.1.21)
+Processor Tycoon Mod Pack **v0.1.22** · `PTModdingAPI` **v1.2.0** · [GitHub Repository](https://github.com/Kilgorio/Processor-Tycoon-Mods) · [Latest Release](https://github.com/Kilgorio/Processor-Tycoon-Mods/releases/tag/v0.1.21)

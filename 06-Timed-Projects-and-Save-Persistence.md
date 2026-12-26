@@ -59,7 +59,7 @@ ModApi.RegisterSaveParticipant(
 
 ## 3. `DesignerKit` Helpers
 
-`PTModdingAPI` ships four small, battle-tested helpers used across `PTCoolerDesigner`, `PTMotherboardDesigner`, `PTMicroarchDesigner`, and `PTiGPUDesigner`:
+`PTModdingAPI` ships five small, battle-tested helpers used across `PTCoolerDesigner`, `PTMotherboardDesigner`, `PTMicroarchDesigner`, `PTDieDesigner`, `PTFabTech`, `DynamicISA`, and `PTiGPUDesigner`:
 
 ### `SaveCodec`
 ```csharp
@@ -77,13 +77,39 @@ var bom = new CpuBomTracker();
 bom.RegisterHooks(
     isEnabled: () => EnabledConfig.Value,
     getActivePreviewBom: () => GetSelectedVrm()?.BomCost ?? 0,
-    ownerGuid: PluginGuid);
+    ownerGuid: PluginGuid,
+    onlyPgaOrLga: true); // Pass false to apply BOM across DIP/PLCC/BGA/PGA/LGA
 
 // Inside Serialize():
 bom.WriteLines(sb);
 
 // Inside Deserialize():
 if (bom.TryReadLine(parts)) continue;
+```
+
+### `CpuRecordTracker<TRecord>`
+Generic tracker for any per-CPU snapshot (used across `PTDieDesigner`, `PinLayoutEngine`, `PTCoolerDesigner`, `PTMotherboardDesigner`, `PTMicroarchDesigner`, and `PTFabTech`). It manages pending records keyed by `cpu.Name` while developing, promotes them to `cpu.SaveID` on completion (with optional AI fallback builder), and serializes/deserializes with any custom save tags you choose:
+
+```csharp
+var tracker = new CpuRecordTracker<MyCpuSnapshot>();
+
+// On CPU started:
+tracker.RecordPending(cpu.Name, BuildSnapshot(cpu));
+
+// On CPU completed (fallbackBuilder is optional for AI CPUs):
+tracker.Commit(cpu, c => BuildSnapshot(c));
+
+// On Inspector / physics lookup:
+if (tracker.TryGetCommitted(cpu.SaveID, out var snap)) { /* use snap */ }
+
+// Inside Serialize():
+tracker.WriteLines(sb, "MSNAP_P", "MSNAP_C",
+    s => $"{SaveCodec.CleanField(s.Name)}|{SaveCodec.FormatFloat(s.Mult)}");
+
+// Inside Deserialize():
+if (tracker.TryReadLine(parts, "MSNAP_P", "MSNAP_C", minColumns: 4,
+    (arr, idx) => new MyCpuSnapshot { Name = arr[idx], Mult = SaveCodec.ParseFloat(arr[idx + 1], 1f) }))
+    continue;
 ```
 
 ### `DesignCatalog<TSpec>`

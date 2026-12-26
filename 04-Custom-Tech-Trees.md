@@ -87,6 +87,9 @@ ModTechRegistry.RegisterTechTab(tab);
 | `GetResearchSpeedMultiplier` | No | Optional multiplier clamped to `0.2–5.0`. |
 | `IsModEnabled` | No | Optional live check returning whether the tab should tick and appear. |
 | `MinUnlockYear` | No | Locks all nodes with a clear banner until January of that year (e.g. `2009` in `PTiGPUDesigner`). |
+| `SeedAgeOffsetYears` | No | Optional age offset when seeding historical unlocks on New Game (default `0`). |
+| `IsAiResearchAllowed` | No | Optional predicate `(ICompany company, ModTechNodeDef node, int curYear) => bool` to restrict AI eligibility per node. |
+| `ScoreAiNode` | No | Optional scoring callback `(ICompany company, ModTechNodeDef node, ModCompanyTechState state, int curYear) => float` for custom AI node prioritization. |
 | `OnNodeResearched` | No | `(ICompany company, ModTechNodeDef node, bool isPlayer)` fired upon completion. |
 
 ---
@@ -100,6 +103,7 @@ ICompany comp = ctx.Company;
 bool hasBuck = ModTechRegistry.IsUnlocked("vrmlab", comp, "vrm_buck");
 
 // Full state for player or any AI company
+bool exists = ModTechRegistry.HasCompanyState("vrmlab", comp);
 ModCompanyTechState st = ModTechRegistry.GetState("vrmlab", comp);
 ModCompanyTechState playerSt = ModTechRegistry.GetPlayerState("vrmlab");
 
@@ -127,15 +131,15 @@ bool lockedByEra = ModTechRegistry.IsTabEraLocked(tab, curYear);
 
 ---
 
-## 3. Built-In AI Auto-Research Rules
+## 3. Built-In Unified AI Auto-Research Rules
 
-To prevent modded tech trees from bankrupting AI companies (every 3 in-game days), `ModTechRegistry` automatically enforces:
+All 6 built-in modded tech trees (`ISA Tree`, `Cooling`, `Fab Tech`, `iGPU`, `Microarch`, `Platform`) share one unified controller inside `ModTechRegistry` with funding-first decision making:
 1. **Role filtering:**
    - **Fabless AIs** skip `fabtech` (0 factory lines).
    - **Pure Foundries** (`ai.IsFoundry && !ai.IsCpuCompany`) only research `fabtech` and skip CPU-side trees.
 2. **Cash runway guard:** Pauses AI spending (preserving earned `Progress`) if `MoneyAmount < $2.5M`, if losing money with `MoneyAmount < $15M`, or if `MoneyAmount < 8 * monthlyCost`.
 3. **Concurrent tab limit:** `0` tabs when broke/distressed, `1` under `$15M`, `2` under `$80M`, all tabs above `$80M`.
-4. **1.5-year (`548`-day) ETA cap:** AI companies will never start or continue burning cash on any modded tech whose `EstimateDaysLeft(...)` exceeds `548` days.
+4. **Funding-first selection (up to `500%` with `InnovationEffort`) & 2-year (`730`-day) ETA gate:** AI companies choose their sustainable funding level first (enabling `InnovationEffort` up to `500%` when cash runway supports it), then evaluate candidate nodes finishing within `730` days at that chosen funding level (optionally ranked by `ScoreAiNode`).
 
 ---
 

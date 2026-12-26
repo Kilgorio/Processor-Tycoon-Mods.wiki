@@ -94,6 +94,8 @@ ModApi.RegisterCpuMaterialCostAdder((cpu, pkg, curCost) =>
 
 | Method | Signature | When It Fires |
 | ------ | --------- | ------------- |
+| `RegisterDailyTickListener` | `Action<DateTime>` | Fires once per unique in-game day (deduplicated from `DateController.TriggerTicks`, guarded during save load, skips disabled `ownerGuid`). Eliminates duplicate `TriggerTicks` Harmony patches across mods. |
+| `RegisterProjectCostModifier` | `Func<CpuPhysicsContext, float, float>` | Adjusts `CpuMath.ProjectCost` return value (e.g., process node refinement dev-cost discounts). |
 | `RegisterCpuStartedListener` | `Action<Cpu>` | Player or AI starts developing a new CPU (`DataConverter.CpuToSaveProject` postfix). Snapshot pending preview specs keyed by `cpu.Name` here! |
 | `RegisterCpuCompletedListener` | `Action<Cpu>` | CPU completes and receives a valid `cpu.SaveID > 0` (deduplicated per `SaveID`). Promote pending snapshot to `CommittedBySaveId[cpu.SaveID]`. |
 | `RegisterSocketCreatedListener` | `Action<CustomHardware>` | Player finishes creating a custom socket in `CreatorSocket`. |
@@ -120,7 +122,7 @@ Whenever the player clicks **Mod Stats** in the Inspector, `InspectorModStatsUI`
 
 ---
 
-## 4. UI & Refresh Helpers
+## 4. UI, `CreatorWindow` Bridge & Refresh Helpers
 
 ```csharp
 IPackage pkg = ModApi.CurrentCreatorPackage;
@@ -129,7 +131,19 @@ ModApi.RefreshCreatorCpu();       // Re-run CreatorCpu calculations/UI
 ModApi.RefreshCreatorSocket();    // Re-run CreatorSocket calculations/UI
 ModApi.OpenResearchTab("my_tab"); // Open Research window straight to your tab
 ModApi.RefreshResearchTabs();     // Rebuild top Research tab bar
+
+// Unified CreatorWindow lookup & visibility events (eliminates duplicate CreatorWindow patches)
+CreatorWindow cpuWin = ModApi.GetCreatorWindow(CreatorWindow.Type.Cpu);
+Transform cpuCard    = ModApi.GetCreatorWindowCard(CreatorWindow.Type.Cpu);
+bool isVisible       = ModApi.IsCreatorWindowVisible(CreatorWindow.Type.Cpu);
+
+ModApi.RegisterCreatorWindowVisibilityListener(CreatorWindow.Type.Cpu, (vis, card, win) =>
+{
+    MyOverlay.SyncVisibility(vis, card, win);
+}, PluginGuid);
 ```
+
+`PTModdingAPI` automatically monitors both `CreatorWindow` open/close/show/hide events and `CanvasGroup.alpha` fade transitions, firing your listener only when visibility actually changes.
 
 ---
 

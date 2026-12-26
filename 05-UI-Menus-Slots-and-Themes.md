@@ -74,12 +74,23 @@ Call `UiFactory.EnsureEventSystem()` if you open UI early or outside standard de
 | `CreateCloseButton(name, parent, onClick, fontSize)` | Clean header `"X"` button matching vanilla windows. |
 | `CreateInputField(name, parent, placeholder, fontSize)` | Masked `TMP_InputField` styled in `BgDarker`. |
 | `CreateSlider(name, parent, min, max, cur, onChanged, wholeNumbers)` | Vanilla-styled slider with blue fill track and circular handle. |
-| `CreateCheckbox(name, parent, label, fontSize, onChanged)` | Checkbox using procedural checkmark sprite. |
+| `CreateCheckbox(name, parent, label, fontSize, onChanged)` | Checkbox using procedural checkmark sprite (`fontSize` defaults to `13f`, `onChanged` optional). |
 | `CreateScrollView(name, parent, bgColor, spacing, padding)` | Returns `(ScrollRect scroll, RectTransform content)` with `VerticalLayoutGroup`, `ContentSizeFitter`, and auto-hide scrollbar. |
+| `CloneNativeDropdown(name, parent)` | Clones a vanilla `DropdownUI` `TMP_Dropdown`, strips `Themeable*` hooks, applies current theme colors, and falls back to a self-contained `TMP_Dropdown` if no template is loaded. |
+| `SetDropdownOptions(dd, options, selectedIndex)` | Replaces options on a `TMP_Dropdown`, clamps index, refreshes caption text/color without firing `onValueChanged`. |
+| `SetButtonColors(btn, bgColor)` | Alias for `SetButtonBg(btn, bgColor)` — updates button background and auto-contrasts label text. |
 | `MakeDraggable(dragHandle, targetWindow)` | Lets players drag windows by their header bar and brings them to front. |
-| `SetAnchorStretch(minX, minY, maxX, maxY, padL, padB, padR, padT)` | Fluent `RectTransform` extension for clean resolution-independent layouts. |
-| `SetTopAnchored(topOffset, height, hPad)` | Anchors a row cleanly from the top of a container. |
-| `FormatMoney(val)` | Uses vanilla `StringFormatter.FloatToMoney` with compact fallback (`$1.23M`). |
+| `SetAnchorStretch(minX, minY, maxX, maxY, padL, padB, padR, padT)` | Fluent `RectTransform` extension using **positive** inward padding on all 4 sides (`offsetMax = (-padR, -padT)`). |
+| `SetTopAnchored(topOffset, height, hPad)` | Anchors a row cleanly from the top of a container using positive `topOffset` and `hPad`. |
+| `FormatMoney(val)` / `FormatMoneyShort(val)` | Uses vanilla `StringFormatter.FloatToMoney` with compact fallback (`$1.23M`). |
+
+Example using native dropdown helpers:
+
+```csharp
+var dd = UiFactory.CloneNativeDropdown("TargetDd", panel.transform);
+dd.GetComponent<RectTransform>().SetAnchorStretch(0f, 0f, 1f, 0.5f, 8f, 4f, 8f, 4f);
+UiFactory.SetDropdownOptions(dd, new List<string> { "Alpha", "Beta", "Gamma" }, selectedIndex: 0);
+```
 
 ---
 
